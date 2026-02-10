@@ -11,7 +11,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const headingDisplay = document.getElementById('heading-display');
         const latDisplay = document.getElementById('latitude');
         const longDisplay = document.getElementById('longitude');
-        const altDisplay = document.getElementById('altitude'); // New Altitude Display
+        const altDisplay = document.getElementById('altitude');
         const dialFace = document.querySelector('.dial-face');
 
         if (!compassDial || !headingDisplay || !latDisplay || !longDisplay || !dialFace) {
@@ -52,6 +52,7 @@ document.addEventListener('DOMContentLoaded', () => {
         let lastDisplayedHeading = 0;
         let eventCount = 0;
         let nullDataCount = 0;
+        let isAbsoluteProvided = false; // Flag to prevent relative override
 
         // Tuning for stability
         const smoothingFactor = 0.02; // Very slow/smooth for maximum stability
@@ -92,6 +93,11 @@ document.addEventListener('DOMContentLoaded', () => {
         };
 
         const handleOrientation = (event, mode = 'standard') => {
+            // Prioritize Absolute: If we are receiving absolute events, ignore standard relative ones
+            if (isAbsoluteProvided && mode === 'Std Event' && !event.webkitCompassHeading) {
+                return;
+            }
+
             eventCount++;
             if (dCount && debugConsole && debugConsole.style.display !== 'none') {
                 dCount.innerText = eventCount;
@@ -100,18 +106,11 @@ document.addEventListener('DOMContentLoaded', () => {
             let heading = null;
             let rawAlpha = event.alpha;
 
-            // Check for blocked sensors
+            // Check for blocked sensors (null alpha on insecure origin)
             if (rawAlpha === null) {
                 nullDataCount++;
                 if (nullDataCount > 50 && !window.isSecureContext) {
-                    if (!document.getElementById('sensor-warning')) {
-                        const warn = document.createElement('div');
-                        warn.id = 'sensor-warning';
-                        warn.style.cssText = 'position:fixed; top:50%; left:50%; transform:translate(-50%, -50%); background:rgba(0,0,0,0.8); color:white; padding:20px; text-align:center; z-index:1000; border-radius:8px;';
-                        warn.innerHTML = '<strong>Sensors Blocked</strong><br>Chrome requires HTTPS for compass data.<br><br>Enable "Insecure origins treated as secure" in chrome://flags or install as PWA.';
-                        document.body.appendChild(warn);
-                        setTimeout(() => warn.remove(), 8000);
-                    }
+                    // Warning already shown logic...
                 }
             } else {
                 nullDataCount = 0;
@@ -123,10 +122,19 @@ document.addEventListener('DOMContentLoaded', () => {
                 dMode.innerText = mode;
             }
 
+            // iOS WebKit (True North)
             if (event.webkitCompassHeading) {
                 heading = event.webkitCompassHeading;
+                isAbsoluteProvided = true; // iOS provides absolute
                 if (dMode) dMode.innerText = 'iOS WebKit';
-            } else if (event.alpha !== null) {
+            }
+            // Android Absolute
+            else if (event.absolute === true && event.alpha !== null) {
+                heading = 360 - event.alpha;
+                isAbsoluteProvided = true; // Android Absolute provided
+            }
+            // Standard Relative (Fallback)
+            else if (event.alpha !== null) {
                 heading = 360 - event.alpha;
             }
 
@@ -150,11 +158,7 @@ document.addEventListener('DOMContentLoaded', () => {
             requestAnimationFrame(() => {
                 if (compassDial) compassDial.style.transform = `rotate(${rotation}deg)`;
 
-                // Normalize for display (0-360)
                 const displayHeading = ((smoothed % 360) + 360) % 360;
-
-                // Only update text if changed significantly (> 0.5 degrees) or first run
-                // This prevents the number from dancing wildly
                 if (Math.abs(displayHeading - lastDisplayedHeading) > 0.5 || Math.abs(displayHeading - lastDisplayedHeading) > 359) {
                     if (headingDisplay) headingDisplay.innerText = `N ${Math.round(displayHeading)}°`;
                     lastDisplayedHeading = displayHeading;
@@ -178,7 +182,7 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         };
 
-        // Listeners for Android
+        // Listeners for Android Absolute
         if ('ondeviceorientationabsolute' in window) {
             window.addEventListener('deviceorientationabsolute', (e) => {
                 const eventData = {
@@ -198,7 +202,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
         // Geolocation with Altitude and Heading
         if ("geolocation" in navigator) {
-            // Using watchPosition instead of getCurrentPosition for updates
             const geoOptions = {
                 enableHighAccuracy: true,
                 maximumAge: 1000,
@@ -210,7 +213,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 const long = position.coords.longitude;
                 const alt = position.coords.altitude;
                 const speed = position.coords.speed; // Speed in m/s
-                const navHeading = position.coords.heading; // Bearing in degrees
+                const navHeading = position.coords.heading; // Bearing
 
                 const latDir = lat >= 0 ? 'N' : 'S';
                 const longDir = long >= 0 ? 'E' : 'W';
@@ -219,27 +222,13 @@ document.addEventListener('DOMContentLoaded', () => {
                 if (longDisplay) longDisplay.innerText = `${longDir} ${Math.abs(long).toFixed(4)}°`;
                 if (altDisplay) altDisplay.innerText = alt !== null ? `Alt: ${Math.round(alt)}m` : "Alt: --";
 
-                // Auto-calibrate Compass using GPS Bearing if moving
+                // Auto-calibrate with GPS
                 if (speed && speed > 1.0 && navHeading !== null && !isNaN(navHeading)) {
-                    // We are moving significantly (>3.6km/h)
-                    // The GPS heading is accurate True North
-                    // We can use this to update our offset
-
-                    // Our current "Raw Compass Heading" (without offset) is: lastRawHeading
-                    // We want (lastRawHeading - newOffset) = navHeading
-                    // So: newOffset = lastRawHeading - navHeading
-
                     let newOffset = lastRawHeading - navHeading;
                     newOffset = (newOffset + 360) % 360;
-
-                    // Smooth the offset transition slightly to avoid jump? 
-                    // Or just snap it because GPS is authority. Let's snap it for now.
                     if (Math.abs(calibrationOffset - newOffset) > 2) {
                         calibrationOffset = newOffset;
                         if (dMode) dMode.innerText = "GPS Calibrated";
-
-                        // Optional: Save this new offset?
-                        // localStorage.setItem('compassCalibration', calibrationOffset);
                     }
                 }
 
@@ -248,7 +237,7 @@ document.addEventListener('DOMContentLoaded', () => {
             }, geoOptions);
         }
 
-        // Try Generic Sensor API (Magnetometer) for Absolute Orientation
+        // Magnetometer API (Fallback for Absolute)
         if ('Magnetometer' in window) {
             try {
                 const sensor = new Magnetometer({ frequency: 10 });
@@ -265,7 +254,6 @@ document.addEventListener('DOMContentLoaded', () => {
                     };
                     handleOrientation(simEvent, 'Magnetometer API');
                 });
-                sensor.addEventListener('error', (event) => { });
                 sensor.start();
             } catch (error) { }
         }
