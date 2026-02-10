@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Compass PWA</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="manifest" href="manifest.json">
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&display=swap" rel="stylesheet">
+</head>
+
+<body>
+    <div class="app-container">
+        <!-- Header -->
+        <header class="header">
+            <div id="heading-display">N 0°</div>
+            <div class="coordinates">
+                <span id="latitude">N --</span>
+                <span id="longitude">E --</span>
+                <span id="altitude">Alt: --</span>
+            </div>
+            <!-- Debug Info (Hidden by default) -->
+            <div id="debug-console" style="display:none; font-size:10px; color:#aaa; margin-top:5px; text-align:left;">
+                <div>Raw Alpha: <span id="debug-alpha">--</span></div>
+                <div>Heading: <span id="debug-heading">--</span></div>
+                <div>Absolute: <span id="debug-abs">--</span></div>
+                <div>Mode: <span id="debug-mode">--</span></div>
+                <div>Events: <span id="debug-count">0</span></div>
+                <div>Secure: <span id="debug-secure">--</span></div>
+            </div>
+        </header>
+
+        <!-- Compass Dial -->
+        <div class="compass-container">
+            <div class="level-indicator">
+                <div class="bubble"></div>
+            </div>
+            <div class="center-crosshair"></div>
+            <div id="compass-dial" class="compass-dial">
+                <div class="dial-face"></div>
+            </div>
+        </div>
+
+        <!-- Footer -->
+        <footer class="footer">
+            <button id="calibrate-btn"
+                style="background:none; border:1px solid #ddd; padding: 5px 10px; border-radius: 4px; color: #666;">SET
+                NORTH</button>
+            <div class="pagination">
+                <span class="dot active"></span>
+                <span class="dot"></span>
+            </div>
+            <button class="info-btn">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <circle cx="12" cy="12" r="10" stroke="#333" stroke-width="2" />
+                    <path d="M12 16V12" stroke="#333" stroke-width="2" stroke-linecap="round" />
+                    <circle cx="12" cy="8" r="1" fill="#333" />
+                </svg>
+            </button>
+        </footer>
+    </div>
+    <script src="script.js"></script>
+    <script>
+        if ('serviceWorker' in navigator) {
+            navigator.serviceWorker.register('sw.js') // sw.js not created yet but good practice
+                .catch(err => console.log('ServiceWorker registration failed: ', err));
+        }
+    </script>
+</body>
+
+</html>

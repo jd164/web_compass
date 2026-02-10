@@ -1,0 +1,239 @@
+:root {
+    --bg-color: #ffffff;
+    /* Clean white background */
+    --text-primary: #333333;
+    --text-secondary: #888888;
+    --accent-red: #ff3b30;
+    /* Standard compass red */
+    --accent-blue: #007aff;
+    /* For pagination dot */
+    --dial-color: #e0e0e0;
+}
+
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    -webkit-tap-highlight-color: transparent;
+}
+
+body {
+    font-family: 'Roboto', sans-serif;
+    background-color: var(--bg-color);
+    color: var(--text-primary);
+    height: 100vh;
+    width: 100vw;
+    overflow: hidden;
+    display: flex;
+    justify-content: center;
+}
+
+.app-container {
+    width: 100%;
+    max-width: 480px;
+    /* Mobile width constraint */
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    padding: 24px;
+    position: relative;
+}
+
+/* Header */
+.header {
+    text-align: center;
+    margin-top: 40px;
+    /* Space for status bar/camera */
+    z-index: 10;
+}
+
+#heading-display {
+    font-size: 3rem;
+    font-weight: 400;
+    margin-bottom: 8px;
+    letter-spacing: 0.5px;
+}
+
+.coordinates {
+    display: flex;
+    gap: 24px;
+    justify-content: center;
+    font-size: 0.9rem;
+    color: var(--text-secondary);
+    font-weight: 300;
+}
+
+/* Compass Container */
+.compass-container {
+    position: relative;
+    width: 320px;
+    height: 320px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+.compass-dial {
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    position: absolute;
+    transition: transform 0.1s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+    pointer-events: none;
+    background-image: url('data:image/svg+xml;utf8,<svg width="320" height="320" xmlns="http://www.w3.org/2000/svg"><defs><pattern id="ticks" x="0" y="0" width="100" height="100" patternUnits="userSpaceOnUse"><!-- Major Ticks --><line x1="160" y1="10" x2="160" y2="25" stroke="%23333" stroke-width="2" /></pattern></defs><!-- We will generate ticks via JS or a complex SVG background for better precision --></svg>');
+}
+
+/* We will implement the dial ticks using a conic gradient or SVG in JS for better control, 
+   but for now let's use a pseudo-element based background or similar technique for the visual.
+   Here is a simplified pure CSS approach for the circle background */
+.compass-dial::before {
+    content: '';
+    position: absolute;
+    top: 10px;
+    left: 10px;
+    right: 10px;
+    bottom: 10px;
+    border-radius: 50%;
+    /* border: 1px solid #eee; Optional guide ring */
+}
+
+/* Fixed Center Elements */
+.level-indicator {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background-color: #f0f0f0;
+    /* inner shadow for depth */
+    box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.1);
+    position: absolute;
+    z-index: 5;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+.bubble {
+    width: 20px;
+    height: 20px;
+    background-color: #333;
+    border-radius: 50%;
+    transition: transform 0.1s ease-out;
+}
+
+.center-crosshair {
+    position: absolute;
+    width: 2px;
+    height: 20px;
+    background-color: var(--accent-red);
+    top: 30px;
+    /* Adjust to point exactly at the dial text */
+    z-index: 6;
+    /* Create a triangle */
+    width: 0;
+    height: 0;
+    background-color: transparent;
+    border-left: 6px solid transparent;
+    border-right: 6px solid transparent;
+    border-bottom: 10px solid var(--accent-red);
+}
+
+/* Footer */
+.footer {
+    width: 100%;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding-bottom: calc(180px + env(safe-area-inset-bottom));
+}
+
+.pagination {
+    display: flex;
+    gap: 8px;
+    margin: 0 auto;
+    /* Center absolute or flex auto */
+    /* Absolute center hack if needed, but flex gap with empty div spacer works too */
+    position: absolute;
+    left: 50%;
+    transform: translateX(-50%);
+    bottom: 40px;
+}
+
+.dot {
+    width: 6px;
+    height: 6px;
+    background-color: #ddd;
+    border-radius: 50%;
+}
+
+.dot.active {
+    background-color: var(--accent-blue);
+}
+
+.info-btn {
+    background: none;
+    border: none;
+    cursor: pointer;
+    margin-left: auto;
+    /* Push to right */
+    padding: 8px;
+    opacity: 0.6;
+    transition: opacity 0.2s;
+}
+
+.info-btn:hover {
+    opacity: 1;
+}
+
+/* Utility for dynamic dial generation */
+.dial-marker {
+    position: absolute;
+    left: 50%;
+    top: 0;
+    width: 1px;
+    height: 100%;
+    /* Spans full diameter */
+    /* pointer-events: none; */
+}
+
+.dial-marker::after {
+    content: attr(data-degree);
+    position: absolute;
+    top: 35px;
+    left: 50%;
+    transform: translateX(-50%) rotate(0deg);
+    /* Counter-rotate text if needed, or just keep upright relative to tick */
+    font-size: 0.75rem;
+    color: var(--text-secondary);
+    font-weight: 500;
+}
+
+.dial-tick {
+    position: absolute;
+    top: 0;
+    left: 50%;
+    width: 1px;
+    height: 8px;
+    background-color: #ccc;
+    transform: translateX(-50%);
+}
+
+.dial-tick.major {
+    height: 12px;
+    background-color: #999;
+}
+
+.dial-label {
+    position: absolute;
+    top: 40px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 1.1rem;
+    font-weight: 600;
+    color: var(--text-primary);
+}
+
+.dial-label.north {
+    color: var(--accent-red);
+}
